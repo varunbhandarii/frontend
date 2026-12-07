@@ -186,8 +186,9 @@ export class HaFilterFloorAreas extends LitElement {
           ? html`
               <div class="content" ${ref(this._content)}>
                 ${
+                  this._filter ||
                   allAreas.floors.length + Object.keys(this._areasReg).length >
-                  FILTER_SEARCH_MIN_OPTIONS
+                    FILTER_SEARCH_MIN_OPTIONS
                     ? html`<ha-input-search
                         appearance="outlined"
                         .value=${this._filter}
@@ -218,10 +219,13 @@ export class HaFilterFloorAreas extends LitElement {
                     areas?.floors || [],
                     (floor) => floor.floor_id,
                     (floor) => {
+                      // All the floor's areas, not only those the search shows
                       const selection = floorSelection(
                         this.value,
                         floor.floor_id,
-                        floor.areas.map((area) => area.area_id)
+                        this._floorAreaIds(this._areasReg, this._floorsReg)[
+                          floor.floor_id
+                        ] ?? []
                       );
                       return html`
                         <ha-list-item-option
