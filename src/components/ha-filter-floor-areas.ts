@@ -11,9 +11,11 @@ import { consume } from "../common/decorators/consume";
 import { transform } from "../common/decorators/transform";
 import { getDeviceAreaId } from "../common/entity/context/get_device_context";
 import {
+  FILTER_SEARCH_MIN_OPTIONS,
   FilterPanelController,
   filterPanelStyles,
 } from "../common/controllers/filter-panel-controller";
+import type { HASSDomCurrentTargetEvent } from "../common/dom/fire_event";
 import { fireEvent } from "../common/dom/fire_event";
 import { computeRTL } from "../common/util/compute_rtl";
 import { deepEqual } from "../common/util/deep-equal";
@@ -42,6 +44,8 @@ import "./ha-icon";
 import "./ha-icon-button";
 import "./ha-svg-icon";
 import "./ha-tree-indicator";
+import "./input/ha-input-search";
+import type { HaInputSearch } from "./input/ha-input-search";
 import "./item/ha-list-item-base";
 import "./item/ha-list-item-option";
 import type { HaListItemOption } from "./item/ha-list-item-option";
@@ -98,6 +102,8 @@ export class HaFilterFloorAreas extends LitElement {
 
   @query("ha-list-selectable") private _list?: HaListSelectable;
 
+  @state() private _filter = "";
+
   private _content = createRef<HTMLElement>();
 
   private _panel = new FilterPanelController(this, this._content);
@@ -139,7 +145,12 @@ export class HaFilterFloorAreas extends LitElement {
   }
 
   protected render() {
-    const areas = this._areas(this._areasReg, this._floorsReg);
+    const allAreas = this._areas(this._areasReg, this._floorsReg);
+    const areas = this._shownAreas(allAreas, this._filter);
+
+    const noAreaLabel = this._i18n.localize(
+      "ui.components.area-picker.no_area"
+    );
     const groupOtherAreas =
       !!areas.floors.length && !!areas.unassisgnedAreas.length;
     const count =
@@ -174,23 +185,35 @@ export class HaFilterFloorAreas extends LitElement {
         this._panel.showContent
           ? html`
               <div class="content" ${ref(this._content)}>
+                ${
+                  allAreas.floors.length + Object.keys(this._areasReg).length >
+                  FILTER_SEARCH_MIN_OPTIONS
+                    ? html`<ha-input-search
+                        appearance="outlined"
+                        .value=${this._filter}
+                        @input=${this._handleSearchChange}
+                      ></ha-input-search>`
+                    : nothing
+                }
                 <ha-list-selectable
                   multi
                   @ha-list-item-selected=${this._handleAdded}
                   @ha-list-item-deselected=${this._handleRemoved}
                   aria-label=${this._i18n.localize("ui.panel.config.areas.caption")}
                 >
-                  <ha-list-item-option
-                    appearance="checkbox"
-                    selection-position="end"
-                    .value=${"no_area"}
-                    .type=${"no_area"}
-                    .selected=${this.value?.no_area || false}
-                  >
-                    <span slot="headline">
-                      ${this._i18n.localize("ui.components.area-picker.no_area")}
-                    </span>
-                  </ha-list-item-option>
+                  ${
+                    noAreaLabel.toLowerCase().includes(this._filter)
+                      ? html`<ha-list-item-option
+                          appearance="checkbox"
+                          selection-position="end"
+                          .value=${"no_area"}
+                          .type=${"no_area"}
+                          .selected=${this.value?.no_area || false}
+                        >
+                          <span slot="headline">${noAreaLabel}</span>
+                        </ha-list-item-option>`
+                      : nothing
+                  }
                   ${repeat(
                     areas?.floors || [],
                     (floor) => floor.floor_id,
@@ -376,6 +399,37 @@ export class HaFilterFloorAreas extends LitElement {
     }
   );
 
+  // A floor whose name matches keeps all its areas
+  private _shownAreas = memoizeOne(
+    (areas: ReturnType<HaFilterFloorAreas["_areas"]>, filter: string) => {
+      if (!filter) {
+        return areas;
+      }
+
+      const matches = (name: string) => name.toLowerCase().includes(filter);
+
+      return {
+        floors: areas.floors
+          .map((floor) =>
+            matches(floor.name)
+              ? floor
+              : {
+                  ...floor,
+                  areas: floor.areas.filter((area) => matches(area.name)),
+                }
+          )
+          .filter((floor) => matches(floor.name) || floor.areas.length),
+        unassisgnedAreas: areas.unassisgnedAreas.filter((area) =>
+          matches(area.name)
+        ),
+      };
+    }
+  );
+
+  private _handleSearchChange(ev: HASSDomCurrentTargetEvent<HaInputSearch>) {
+    this._filter = (ev.currentTarget.value ?? "").toLowerCase();
+  }
+
   private async _findRelated() {
     const requestId = ++this._relatedRequestId;
 
@@ -543,6 +597,10 @@ export class HaFilterFloorAreas extends LitElement {
         .subdir {
           margin-inline-end: 8px;
           opacity: 0.6;
+        }
+        ha-input-search {
+          display: block;
+          padding: var(--ha-space-1) var(--ha-space-2) 0;
         }
       `,
     ];
