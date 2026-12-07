@@ -133,7 +133,7 @@ export class DialogToolsStateEntity extends PreventUnsavedMixin(
   }
 
   protected async promptDiscardChanges(): Promise<boolean> {
-    return this._confirmDiscard();
+    return this._confirmDiscard(false);
   }
 
   protected render() {
@@ -317,6 +317,7 @@ export class DialogToolsStateEntity extends PreventUnsavedMixin(
           .defaultValue=${this._attributes}
           @value-changed=${this._yamlChanged}
           dir="ltr"
+          in-dialog
         ></ha-yaml-editor>
       </div>
       <ha-dialog-footer slot="footer">
@@ -480,8 +481,9 @@ export class DialogToolsStateEntity extends PreventUnsavedMixin(
     }
   }
 
-  private _confirmDiscard(): Promise<boolean> {
+  private _confirmDiscard(addHistory = true): Promise<boolean> {
     return showConfirmationDialog(this, {
+      addHistory,
       title: this._i18n.localize(
         "ui.panel.config.tools.tabs.states.discard_title"
       ),
@@ -501,10 +503,16 @@ export class DialogToolsStateEntity extends PreventUnsavedMixin(
       --ha-bottom-sheet-height: calc(
         100vh - max(var(--safe-area-inset-top), 48px)
       );
-      --ha-bottom-sheet-height: calc(
-        100dvh - max(var(--safe-area-inset-top), 48px)
-      );
       --ha-bottom-sheet-max-height: var(--ha-bottom-sheet-height);
+    }
+
+    /* Custom properties take any value, so the 100vh fallback needs this */
+    @supports (height: 100dvh) {
+      :host {
+        --ha-bottom-sheet-height: calc(
+          100dvh - max(var(--safe-area-inset-top), 48px)
+        );
+      }
     }
 
     .content {
