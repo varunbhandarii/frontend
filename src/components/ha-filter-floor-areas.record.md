@@ -59,7 +59,7 @@ A filter for the filter pane, built on `LitElement`. It lists floors with their 
 - `state.2` The badge and the clear button only show when something is selected.
 - `state.3` A floor is selected when all its areas are selected, and indeterminate when only some are.
 - `state.4` An area shows as selected when its floor is selected.
-- `state.5` `[open]` With more floors and areas together than `FILTER_SEARCH_MIN_OPTIONS`, a search box shows above the list.
+- `state.5` `[open]` With more floors and areas together than `FILTER_SEARCH_MIN_OPTIONS`, or while the search has text, a search box shows above the list. A floor's checkbox reflects all its areas, not only those the search shows.
 
 **Behaviour** `[review]`
 
